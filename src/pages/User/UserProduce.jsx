@@ -1,153 +1,135 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
-function UserProduce() {
+const UserProducts = () => {
   const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showFull, setShowFull] = useState(false);
+  const [search, setSearch] = useState("");
+
   const navigate = useNavigate();
-  async function fetchProducts() {
-    try {
-      const res = await axios.get(
-        "https://ecomflask.duckdns.org/api/products"
-      );
+  const location = useLocation();
 
-      console.log(res.data);
-
-      setProducts(res.data.products || res.data);
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const queryParams = new URLSearchParams(location.search);
+  const selectedCategory = queryParams.get("category");
 
   useEffect(() => {
-    fetchProducts();
+    getProducts();
   }, []);
 
-  async function addToCart(itemid) {
+  const getProducts = async () => {
+    try {
+      const res = await axios.get("http://127.0.0.1:5000/api/products");
+
+      if (res.data.status === "success") {
+        setProducts(res.data.products);
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const addToCart = async (itemid) => {
     try {
       const res = await axios.post(
-        "https://ecomflask.duckdns.org/api/cart/add",
+        "http://127.0.0.1:5000/api/cart/add",
         {
-          itemid,
-          quantity: 1
+          itemid: itemid,
+          quantity: 1,
         },
         {
-          withCredentials: true
+          withCredentials: true,
         }
       );
 
-      alert(res.data.message);
+      alert(res.data.message || "Added to cart");
+      navigate("/cart");
     } catch (error) {
-      console.log(error.response?.data);
-
-      alert(
-        error.response?.data?.message ||
-        "Failed to add item to cart"
-      );
+      alert(error.response?.data?.message || "Add cart failed");
     }
-  }
+  };
 
-  if (loading) {
-    return (
-      <div className="container mt-5 text-center">
-        <h3>Loading Products...</h3>
-      </div>
-    );
-  }
+  const filteredProducts = products.filter((item) => {
+    const searchText = search.toLowerCase();
+
+    const matchSearch =
+      item.itemname?.toLowerCase().includes(searchText) ||
+      item.category?.toLowerCase().includes(searchText);
+
+    const matchCategory = selectedCategory
+      ? item.category?.toLowerCase() === selectedCategory.toLowerCase()
+      : true;
+
+    return matchSearch && matchCategory;
+  });
 
   return (
-    <div className="container py-5">
+    <div className="container mt-4">
+      <h2>
+        {selectedCategory ? selectedCategory + " Products" : "Products"}
+      </h2>
 
-      <h1 className="mb-4 text-center">
-        Products
-      </h1>
+      <input
+        type="text"
+        className="form-control mb-4"
+        placeholder="Search products..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
 
       <div className="row">
-
-        {products.map((product) => (
-
-          <div
-            className="col-md-4 mb-4"
-            key={product.itemid}
-          >
-            <div className="card h-100 shadow-sm">
-
+        {filteredProducts.map((item) => (
+          <div className="col-md-4 mb-4" key={item.itemid}>
+            <div className="card h-100">
               <img
-                src={product.image}
-                alt={product.itemname}
+                src={item.image}
                 className="card-img-top"
+                alt={item.itemname}
                 style={{
                   height: "250px",
-                  objectFit: "cover"
+                  objectFit: "cover",
                 }}
               />
 
               <div className="card-body">
+                <p className="text-muted">{item.category}</p>
 
-                <style>
-                  {
-                    `
-      .card-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-      `
-                  }
-                </style>
+                <h5>{item.itemname}</h5>
 
-                <h5
-                  className={showFull ? "" : "card-title"}
-                  onClick={() => setShowFull(!showFull)}
-                  style={{ cursor: "pointer" }}
-                >
-                  {product.itemname}
-                </h5>
-                <p className="card-text">
-                  {product.category}
-                </p>
+                <p>{item.item_desc}</p>
 
-                <h4 className="text-success">
-                  ₹{product.price}
-                </h4>
+                <h6>₹ {item.price}</h6>
 
                 <button
-                  className="btn btn-primary w-100 mt-2"
-                  onClick={() =>
-                    addToCart(product.itemid)
-                  }
+                  className="btn btn-primary me-2"
+                  onClick={() => navigate(`/product/${item.itemid}`)}
                 >
-                  Add To Cart
+                  View Details
                 </button>
+
                 <button
-                  className="btn btn-success w-100 mt-2"
-                  onClick={() =>
-                    navigate("/payment", {
-                      state: {
-                        itemid: product.itemid,
-                        quantity: 1
-                      }
-                    })
-                  }
+                  className="btn btn-success me-2"
+                  onClick={() => addToCart(item.itemid)}
+                >
+                  Add Cart
+                </button>
+
+                <button
+                  className="btn btn-warning"
+                  onClick={() => navigate(`/product/${item.itemid}`)}
                 >
                   Buy Now
                 </button>
-
               </div>
-
             </div>
           </div>
-
         ))}
 
+        {filteredProducts.length === 0 && (
+          <h4 className="text-center">No products found</h4>
+        )}
       </div>
-
     </div>
   );
-}
+};
 
-export default UserProduce;
+export default UserProducts;

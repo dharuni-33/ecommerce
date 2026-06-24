@@ -144,6 +144,14 @@ function App() {
             </UserProtectedRoute>
           }
         />
+        <Route
+  path="/product/:id"
+  element={
+    <UserProtectedRoute>
+      <SingleProduct />
+    </UserProtectedRoute>
+  }
+/>
 
         <Route
           path="/cart"

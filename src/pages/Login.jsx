@@ -55,8 +55,8 @@ function Login() {
     try {
       const url =
         role === "admin"
-          ? "https://ecomflask.duckdns.org/api/admin/login"
-          : "https://ecomflask.duckdns.org/api/user/login";
+          ? "http://127.0.0.1:5000/api/admin/login"
+          : "http://127.0.0.1:5000/api/user/login";
 
       const payload =
         role === "admin"

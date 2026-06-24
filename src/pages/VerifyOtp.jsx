@@ -7,7 +7,8 @@ function VerifyOtp() {
   const navigate = useNavigate();
 
   const tokenFromRegister = location.state?.token || "";
-const role = location.state?.role || "user";
+  const role = location.state?.role || "user";
+
   const [otpData, setOtpData] = useState({
     otp: "",
     token: tokenFromRegister,
@@ -22,71 +23,56 @@ const role = location.state?.role || "user";
       [e.target.name]: e.target.value,
     });
   }
-if (!tokenFromRegister) {
-  return (
-    <div className="container mt-5">
-      <div className="alert alert-danger">
-        Invalid access. Please register first.
-      </div>
-    </div>
-  );
-}
- async function handleSubmit(e) {
-  e.preventDefault();
 
-  try {
-    const url =
-      role === "admin"
-        ? "https://ecomflask.duckdns.org/api/admin/verify-otp"
-        : "https://ecomflask.duckdns.org/api/user/verify-otp";
+  async function handleSubmit(e) {
+    e.preventDefault();
 
-    const payload = {
-      otp: otpData.otp,
-      token: otpData.token
-    };
+    try {
+      const url =
+        role === "admin"
+          ? "http://127.0.0.1:5000/api/admin/verify-otp"
+          : "http://127.0.0.1:5000/api/user/verify-otp";
 
-    const res = await axios.post(
-      url,
-      payload,
-      {
+      const payload = {
+        otp: otpData.otp,
+        token: otpData.token,
+      };
+
+      const res = await axios.post(url, payload, {
         headers: {
-          "Content-Type": "application/json"
-        }
-      }
-    );
-
-    console.log(res.data);
-
-    setMessage(
-      res.data.message || "Verification Successful"
-    );
-
-    setAlertType("success");
-
-    setTimeout(() => {
-      navigate("/login", {
-        state: { role }
+          "Content-Type": "application/json",
+        },
+        withCredentials: true,
       });
-    }, 1500);
 
-  } catch (error) {
+      setMessage(res.data.message || "Verification Successful");
+      setAlertType("success");
 
-    console.log(
-      error.response?.data || error.message
-    );
+      setTimeout(() => {
+        navigate("/login", {
+          state: { role },
+        });
+      }, 1500);
+    } catch (error) {
+      console.log(error.response?.data || error.message);
 
-    setMessage(
-      error.response?.data?.message ||
-      "Invalid OTP"
-    );
-
-    setAlertType("danger");
+      setMessage(error.response?.data?.message || "Invalid OTP");
+      setAlertType("danger");
+    }
   }
-}
+
+  if (!tokenFromRegister) {
+    return (
+      <div className="container mt-5">
+        <div className="alert alert-danger">
+          Invalid access. Please register first.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
-      {/* Bootstrap 5.0.2 */}
       <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
         rel="stylesheet"
@@ -144,31 +130,15 @@ if (!tokenFromRegister) {
         .verify-btn:hover{
           background:#38bdf8;
         }
-
-        @media(max-width:768px){
-
-          .otp-card{
-            padding:25px;
-          }
-
-          .otp-title{
-            font-size:28px;
-          }
-        }
       `}</style>
 
       <div className="otp-page">
-
         <div className="otp-card">
-<h1 className="otp-title">
-  Verify OTP
-</h1>
+          <h1 className="otp-title">Verify OTP</h1>
 
-<p className="text-center text-muted">
-  {role === "admin"
-    ? "Admin Verification"
-    : "User Verification"}
-</p>
+          <p className="text-center text-muted">
+            {role === "admin" ? "Admin Verification" : "User Verification"}
+          </p>
 
           {message && (
             <div className={`alert alert-${alertType}`}>
@@ -177,12 +147,8 @@ if (!tokenFromRegister) {
           )}
 
           <form onSubmit={handleSubmit}>
-
             <div className="mb-4">
-
-              <label className="form-label">
-                Enter OTP
-              </label>
+              <label className="form-label">Enter OTP</label>
 
               <input
                 type="text"
@@ -193,20 +159,13 @@ if (!tokenFromRegister) {
                 onChange={handleChange}
                 required
               />
-
             </div>
 
-            <button
-              type="submit"
-              className="verify-btn"
-            >
+            <button type="submit" className="verify-btn">
               Verify OTP
             </button>
-
           </form>
-
         </div>
-
       </div>
     </>
   );
